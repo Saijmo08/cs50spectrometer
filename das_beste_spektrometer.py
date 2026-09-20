@@ -5,8 +5,8 @@ from PIL import Image, ImageFilter, ImageOps
 import scipy as sp
 from astropy.modeling import models, fitting
 
-image_path = r"C:\Users\leolu\OneDrive\DSA2026\Code\probes\spektrum_1.png"           #WICHTIG!!!!!!!!!!!!
-dark_image_path = r"C:\Users\leolu\OneDrive\DSA2026\Code\darks\dark.png"     #WICHTIG!!!!!!!!!!!!
+image_path = r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\probes\red_laser.png"           #WICHTIG!!!!!!!!!!!!
+dark_image_path = r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\Data\dark_red_laser.png"     #WICHTIG!!!!!!!!!!!!
 
 def main():
     

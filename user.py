@@ -65,5 +65,5 @@ def user(bildpfad):
     return ergebnisse
 
 if __name__ == "__main__":
-    bildpfad = r"C:\Users\Akademie\Documents\Code\probes\spektrum_1.png" #WICHTG!!!!!
+    bildpfad = r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\probes\red_laser.png" #WICHTG!!!!!
     user(bildpfad)
