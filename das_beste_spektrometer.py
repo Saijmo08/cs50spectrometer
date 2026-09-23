@@ -6,7 +6,10 @@ import scipy as sp
 from astropy.modeling import models, fitting
 
 image_path = r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\probes\red_laser.png"           #WICHTIG!!!!!!!!!!!!
-dark_image_path = r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\Data\dark_red_laser.png"     #WICHTIG!!!!!!!!!!!!
+dark_image_path = r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\darks\dark_red_laser.png"     #WICHTIG!!!!!!!!!!!!
+
+#131,5cm = 1315 mm
+#50/mm = 20µm
 
 def main():
     
