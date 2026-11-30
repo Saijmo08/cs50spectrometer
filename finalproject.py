@@ -4,11 +4,19 @@ from PIL import Image, ImageFilter, ImageOps
 import scipy as sp
 from astropy.modeling import models, fitting
 from matplotlib.image import imread
+import os
+
+PROBE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "probes", "spektrum_1.png")
+DARK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "darks", "dark_1.png")
+CORRECTED_PROBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "corrected_probe.png")
 
 results = {}
 
 def main():
-    user = User(r"C:\Users\leolu\OneDrive\Dokumente\GitHub\cs50spectrometer\probes\red_laser.png")
+    user = User(PROBE_FILE)
+    process = Process_spectrum_image(PROBE_FILE, DARK_FILE, results, CORRECTED_PROBE)
+
+
 class User:
     def __init__(self, path):
         self.path = path
@@ -69,18 +77,97 @@ class User:
          
 
 class Process_spectrum_image:
-    def __init__(self, probe_path, dark_image_path):
+    def __init__(self, probe_path, dark_image_path, results, corrected_image_path):
         self.probe_path = probe_path
         self.dark_image_path = dark_image_path
+        self.results = results
+
+        self.filter_image()
+
+        im = Image.open(corrected_image_path)
+
+        gray_array = np.array(im.convert("L"), dtype=np.uint8)
+
+        y_values = gray_array.reshape(-1)
+        x_values = np.arange(len(y_values))
+        x_values = self.wavelength_to_pixels(x_values)
+
+        fig, ax = plt.subplots()
+
+        y_values = sp.ndimage.gaussian_filter1d(y_values, sigma=1)
+        ax.plot(x_values, y_values, color='blue', label='Smoothed')
+
+        peaks = sp.signal.find_peaks(y_values, height=50)[0]
+        ax.plot(x_values[peaks], y_values[peaks], "x", label='Peaks', color='red')
+
+        ax.set_xlabel("wavelength (nm)")
+        ax.set_ylabel("intensity")
+        ax.set_title("Spectral Intensity Distribution")
+
+        ax.set_xlim(380, 780)
+        ax.set_ylim(0, 255)
+
+        fig.tight_layout()
+        plt.show()
+
+        im.close()
+
 
     def filter_image(self):
-        ...
+        with Image.open(self.dark_image_path) as dark_image, Image.open(self.probe_path) as probe_image:
+            
+            dark_gray = dark_image.convert("L")
+            probe_gray = probe_image.convert("L")
 
-    def wavelength_to_pixels(self):
-        ...
+            size = (probe_image.width, 1)
 
-    def calc_reference():
-        ...
+            probe_image = ImageOps.fit(probe_gray, size)
+            dark_image = ImageOps.fit(dark_gray, size)
+
+            dark_array = np.array(dark_image, dtype=np.float32)
+            probe_array = np.array(probe_image, dtype=np.float32)
+
+            corrected_array = probe_array - dark_array
+            corrected_array[corrected_array < 0] = 0
+            corrected_image = Image.fromarray(corrected_array.astype(np.uint8))
+            corrected_image.save("corrected_probe.png")
+
+    def wavelength_to_pixels(self, pixel_position):
+        waves, points = self.calc_reference()
+
+        pixel_reference = np.array([waves[0], waves[1], waves[2], waves[3], waves[4]])
+        wavelength_reference = np.array([points[0], points[1], points[2], points[3], points[4]])
+
+        fit_poly = fitting.LinearLSQFitter()
+        model = models.Polynomial1D(degree=1)
+        wl_calib = fit_poly(model, pixel_reference, wavelength_reference)
+        wavelength_axis = wl_calib(pixel_position)
+        return wavelength_axis
+
+    def calc_reference(self):
+        x0 = self.results["Maximum of order 0"]
+        ratio = self.results["ratio (pixels/mm)"]
+        some_points = self.results["Additional points"]
+        grating_constant = self.results["grating constant (nm)"]
+        distance = self.results["distance (mm)"]
+        
+        wavelengths = []
+        points = []
+
+        for point in some_points:
+            point = float(point)
+             
+            """calculating the pixelposition in m based on the ratio"""
+            e = ((point - x0) / (ratio)) * 10**-3
+
+            """formular of wavelength based on the maximum of order 0"""
+            lambda_0 = float(grating_constant * 10**-9) * ((e) / (((distance*10**-3)**2 + (e)**2)**0.5))
+            lambda_1 = lambda_0 * 10**9 #wavelength in nm
+
+            wavelengths.append(float(lambda_1))
+            points.append(point)
+
+        return wavelengths, points
 
 if __name__ == "__main__":
     main()
