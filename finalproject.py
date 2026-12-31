@@ -135,8 +135,9 @@ class Process_spectrum_image:
     def wavelength_to_pixels(self, pixel_position):
         waves, points = self.calc_reference()
 
-        pixel_reference = np.array([waves[0], waves[1], waves[2], waves[3], waves[4]])
-        wavelength_reference = np.array([points[0], points[1], points[2], points[3], points[4]])
+        # Fit wavelength as a function of the selected pixel coordinates.
+        pixel_reference = np.asarray(points, dtype=float)
+        wavelength_reference = np.asarray(waves, dtype=float)
 
         fit_poly = fitting.LinearLSQFitter()
         model = models.Polynomial1D(degree=1)
@@ -159,6 +160,7 @@ class Process_spectrum_image:
              
             """calculating the pixelposition in m based on the ratio"""
             e = ((point - x0) / (ratio)) * 10**-3
+            
 
             """formular of wavelength based on the maximum of order 0"""
             lambda_0 = float(grating_constant * 10**-9) * ((e) / (((distance*10**-3)**2 + (e)**2)**0.5))
