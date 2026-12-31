@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageOps
 import scipy as sp
 from astropy.modeling import models, fitting
 from matplotlib.image import imread
@@ -16,6 +16,37 @@ def main():
     user = User(PROBE_FILE)
     process = Process_spectrum_image(PROBE_FILE, DARK_FILE, results, CORRECTED_PROBE)
 
+def pixel_distance(p1, p2):
+    return np.abs(p2 - p1)
+
+def calc_reference(some_points, x0, ratio, grating_constant, distance):
+    wavelengths = []
+    points = []
+
+    for point in some_points:
+        point = float(point)
+
+        """calculating the pixelposition in m based on the ratio"""
+        e = ((point - x0) / (ratio)) * 10**-3
+            
+
+        """formular of wavelength based on the maximum of order 0"""
+        lambda_0 = float(grating_constant * 10**-9) * ((e) / (((distance*10**-3)**2 + (e)**2)**0.5))
+        lambda_1 = lambda_0 * 10**9 #wavelength in nm
+
+        wavelengths.append(float(lambda_1))
+        points.append(point)
+
+    return wavelengths, points
+
+def calibrate_pixels(pixel_reference, wavelength_reference, pixel_position):
+    pixel_reference = np.asarray(pixel_reference, dtype=float)
+    wavelength_reference = np.asarray(wavelength_reference, dtype=float)
+
+    fit_poly = fitting.LinearLSQFitter()
+    model = models.Polynomial1D(degree=1)
+    wl_calib = fit_poly(model, pixel_reference, wavelength_reference)
+    return wl_calib(pixel_position)
 
 class User:
     def __init__(self, path):
@@ -26,7 +57,7 @@ class User:
         print(f"Selected poit for Maximum of order 0: {self.maxi}")
 
         self.ref = self.select_points(2, "Select two points that are 10mm apart")
-        self.dist_ref = self.pixel_distance(self.ref[0], self.ref[1])
+        self.dist_ref = pixel_distance(self.ref[0], self.ref[1])
         print(f"Selected points for 10mm distance: {self.ref[0]}, {self.ref[1]} with pixel distance: {self.dist_ref}")
 
         self.ratio = self.dist_ref / float(10)
@@ -36,13 +67,13 @@ class User:
         self.grating_constant = float(input("Enter the grating constant (in nm): "))
         self.distance = float(input("Enter the distance to screen (in mm): "))
 
-        global results 
+        global results
         results = {
             "Maximum of order 0": self.maxi,
             "ratio (pixels/mm)": self.ratio,
             "Additional points": self.some_points,
             "grating constant (nm)": self.grating_constant,
-            "distance (mm)": self.distance     
+            "distance (mm)": self.distance
         }
 
     def select_points(self, n_points, title):
@@ -51,40 +82,38 @@ class User:
                 fig, ax = plt.subplots()
                 ax.imshow(self.img)
                 ax.set_title(f"{title} - Select {n_points} points")
-        
+
                 points = plt.ginput(n_points, timeout=0)
-        
+
                 for i, (x, y) in enumerate(points):
                     ax.plot(x, y, 'rx')
                     ax.annotate(str(i + 1), (x, y), textcoords="offset points", xytext=(5, 5), color='red')
                     xcords.append(x)
-        
+
                 fig.canvas.draw()
                 plt.show(block=False)
                 plt.pause(0.1)
-        
+
                 antwort = input(f"Are you satisfied with the selected points? (y/n): ").strip().lower()
                 plt.close(fig)
-        
+
                 if antwort in ("j", "ja", "y", "yes"):
                     return xcords
                 else:
                     xcords.clear()
                     print("Please select the points again.")
 
-    def pixel_distance(self, p1, p2):
-                return np.abs(p2 - p1)
-         
 
 class Process_spectrum_image:
     def __init__(self, probe_path, dark_image_path, results, corrected_image_path):
         self.probe_path = probe_path
         self.dark_image_path = dark_image_path
         self.results = results
+        self.corrected_image_path = corrected_image_path
 
         self.filter_image()
 
-        im = Image.open(corrected_image_path)
+        im = Image.open(self.corrected_image_path)
 
         gray_array = np.array(im.convert("L"), dtype=np.uint8)
 
@@ -112,10 +141,19 @@ class Process_spectrum_image:
 
         im.close()
 
+    def pixels_to_wavelength(self, pixel_position):
+        x0 = self.results["Maximum of order 0"]
+        ratio = self.results["ratio (pixels/mm)"]
+        some_points = self.results["Additional points"]
+        grating_constant = self.results["grating constant (nm)"]
+        distance = self.results["distance (mm)"]
+
+        wavelengths, points = calc_reference(some_points, x0, ratio, grating_constant, distance)
+        return calibrate_pixels(points, wavelengths, pixel_position)
 
     def filter_image(self):
         with Image.open(self.dark_image_path) as dark_image, Image.open(self.probe_path) as probe_image:
-            
+
             dark_gray = dark_image.convert("L")
             probe_gray = probe_image.convert("L")
 
@@ -130,46 +168,9 @@ class Process_spectrum_image:
             corrected_array = probe_array - dark_array
             corrected_array[corrected_array < 0] = 0
             corrected_image = Image.fromarray(corrected_array.astype(np.uint8))
-            corrected_image.save("corrected_probe.png")
+            corrected_image.save(self.corrected_image_path)
 
-    def wavelength_to_pixels(self, pixel_position):
-        waves, points = self.calc_reference()
 
-        # Fit wavelength as a function of the selected pixel coordinates.
-        pixel_reference = np.asarray(points, dtype=float)
-        wavelength_reference = np.asarray(waves, dtype=float)
-
-        fit_poly = fitting.LinearLSQFitter()
-        model = models.Polynomial1D(degree=1)
-        wl_calib = fit_poly(model, pixel_reference, wavelength_reference)
-        wavelength_axis = wl_calib(pixel_position)
-        return wavelength_axis
-
-    def calc_reference(self):
-        x0 = self.results["Maximum of order 0"]
-        ratio = self.results["ratio (pixels/mm)"]
-        some_points = self.results["Additional points"]
-        grating_constant = self.results["grating constant (nm)"]
-        distance = self.results["distance (mm)"]
-        
-        wavelengths = []
-        points = []
-
-        for point in some_points:
-            point = float(point)
-             
-            """calculating the pixelposition in m based on the ratio"""
-            e = ((point - x0) / (ratio)) * 10**-3
-            
-
-            """formular of wavelength based on the maximum of order 0"""
-            lambda_0 = float(grating_constant * 10**-9) * ((e) / (((distance*10**-3)**2 + (e)**2)**0.5))
-            lambda_1 = lambda_0 * 10**9 #wavelength in nm
-
-            wavelengths.append(float(lambda_1))
-            points.append(point)
-
-        return wavelengths, points
 
 if __name__ == "__main__":
     main()
