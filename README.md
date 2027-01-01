@@ -1,5 +1,5 @@
 # A Homemade Spectrometer
-#### Video Demo:  [...](https://youtu.be/iYw63thgG_I)
+#### Video Demo:  [CS50P: FinalProject](https://youtu.be/iYw63thgG_I)
 #### Description:
  
 In the summer of 2026 I attended the Deutsche SchülerAkademie in Clemenswerth and took a course called "Von blauen Wundern und roten Riesen" (which roughly means "Of blue wonders and red giants"). There I started wondering how you could get a spectrum without an expensive instrument. My answer was a box, a slit, a converging lens, a transmission grating, a screen with a millimetre scale and my smartphone camera. This program is the other half of that spectrometer: it turns a photo of the screen into a plot of light intensity against wavelength.
