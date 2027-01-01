@@ -1,5 +1,5 @@
 # A Homemade Spectrometer
-#### Video Demo:  ...
+#### Video Demo:  [...](https://youtu.be/iYw63thgG_I)
 #### Description:
  
 In the summer of 2026 I attended the Deutsche SchülerAkademie in Clemenswerth and took a course called "Von blauen Wundern und roten Riesen" (which roughly means "Of blue wonders and red giants"). There I started wondering how you could get a spectrum without an expensive instrument. My answer was a box, a slit, a converging lens, a transmission grating, a screen with a millimetre scale and my smartphone camera. This program is the other half of that spectrometer: it turns a photo of the screen into a plot of light intensity against wavelength.
@@ -21,7 +21,7 @@ From this, the program works out how many pixels make up one millimetre and uses
  
 My flashlight produces a broad, continuous curve, which is what you would expect from a white LED.
  
-The HeNe laser is my best test, because its wavelength is well known: 632.8 nm. My program finds the peak at about **633 nm**, a difference of **0.2 nm** from the known value.
+The HeNe laser is my best test, because its wavelength is well known: 632.8 nm. My program finds the peak at about **630 nm**, a difference of **2.8 nm** from the known value.
  
 The program has two important limitations. First, it only evaluates one row of pixels, so the rest of the photo is ignored in the spectrum, and noise or a local flaw in that row directly affects the result. Second, the five reference wavelengths are calculated from the geometry of the setup, not taken from known spectral lines. Any error in the measured distance, the scale or my clicks therefore carries over into the whole calibration.
  
