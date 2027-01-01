@@ -6,8 +6,8 @@ from astropy.modeling import models, fitting
 from matplotlib.image import imread
 import os
 
-PROBE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "probes", "spektrum_1.png")
-DARK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "darks", "dark_1.png")
+PROBE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "probes", "red_laser.jpg")
+DARK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "darks", "dark_red_laser.jpg")
 CORRECTED_PROBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "corrected_probe.png")
 
 results = {}
@@ -17,9 +17,19 @@ def main():
     process = Process_spectrum_image(PROBE_FILE, DARK_FILE, results, CORRECTED_PROBE)
 
 def pixel_distance(p1, p2):
-    return np.abs(p2 - p1)
+    if p1 == p2:
+        raise ValueError("Two points are the same.")
+    else:
+        return np.abs(p2 - p1)
 
 def calc_reference(some_points, x0, ratio, grating_constant, distance):
+    print(some_points)
+    print(x0)
+    print(ratio)
+    print(grating_constant)
+    print(distance)
+    
+    
     wavelengths = []
     points = []
 
@@ -36,7 +46,8 @@ def calc_reference(some_points, x0, ratio, grating_constant, distance):
 
         wavelengths.append(float(lambda_1))
         points.append(point)
-
+    print(wavelengths)
+    print(points)
     return wavelengths, points
 
 def calibrate_pixels(pixel_reference, wavelength_reference, pixel_position):
@@ -119,7 +130,7 @@ class Process_spectrum_image:
 
         y_values = gray_array.reshape(-1)
         x_values = np.arange(len(y_values))
-        x_values = self.wavelength_to_pixels(x_values)
+        x_values = self.pixels_to_wavelength(x_values)
 
         fig, ax = plt.subplots()
 
